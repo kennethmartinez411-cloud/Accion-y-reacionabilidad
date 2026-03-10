@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Juego Acción-Reacción</title>
+
+<style>
+body{
+margin:0;
+background:black;
+overflow:hidden;
+font-family:Arial;
+color:white;
+}
+
+canvas{
+display:none;
+}
+
+#menu{
+position:absolute;
+top:0;
+left:0;
+right:0;
+bottom:0;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+background:black;
+}
+
+button{
+font-size:40px;
+padding:20px 60px;
+cursor:pointer;
+border:none;
+border-radius:10px;
+background:red;
+color:white;
+}
+
+#qr{
+position:absolute;
+bottom:20px;
+right:20px;
+background:white;
+padding:10px;
+color:black;
+font-size:14px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="menu">
+<h1>Juego Acción-Reacción</h1>
+<button id="playBtn">PLAY</button>
+<p>Jala el arma y suelta para disparar</p>
+</div>
+
+<canvas id="game"></canvas>
+
+<div id="qr">
+Comparte este archivo para jugar
+</div>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const menu = document.getElementById("menu");
+const playBtn = document.getElementById("playBtn");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let anchor = {x:200,y:canvas.height-200};
+
+let gun={
+x:anchor.x,
+y:anchor.y,
+vx:0,
+vy:0,
+angle:0
+};
+
+let dragging=false;
+let fired=false;
+
+let particles=[];
+
+playBtn.onclick=()=>{
+menu.style.display="none";
+canvas.style.display="block";
+gameLoop();
+};
+
+canvas.addEventListener("mousedown",()=>{
+
+dragging=true;
+
+});
+
+canvas.addEventListener("mouseup",()=>{
+
+if(dragging){
+
+gun.vx=(anchor.x-gun.x)/5;
+gun.vy=(anchor.y-gun.y)/5;
+
+gun.angle=Math.atan2(gun.vy,gun.vx);
+
+fired=true;
+
+}
+
+dragging=false;
+
+});
+
+canvas.addEventListener("mousemove",(e)=>{
+
+if(dragging){
+
+gun.x=e.clientX;
+gun.y=e.clientY;
+
+}
+
+});
+
+function explosion(x,y){
+
+for(let i=0;i<60;i++){
+
+particles.push({
+x:x,
+y:y,
+vx:(Math.random()-0.5)*12,
+vy:(Math.random()-0.5)*12,
+life:60
+});
+
+}
+
+}
+
+function update(){
+
+if(fired){
+
+gun.vy+=0.3;
+
+gun.x+=gun.vx;
+gun.y+=gun.vy;
+
+if(gun.x<0){
+gun.x=0;
+gun.vx*=-0.8;
+explosion(gun.x,gun.y);
+}
+
+if(gun.x>canvas.width){
+gun.x=canvas.width;
+gun.vx*=-0.8;
+explosion(gun.x,gun.y);
+}
+
+if(gun.y<0){
+gun.y=0;
+gun.vy*=-0.8;
+explosion(gun.x,gun.y);
+}
+
+if(gun.y>canvas.height-20){
+
+gun.y=canvas.height-20;
+
+gun.vy*=-0.7;
+
+explosion(gun.x,gun.y);
+
+if(Math.abs(gun.vy)<1){
+
+gun={x:anchor.x,y:anchor.y,vx:0,vy:0,angle:0};
+
+fired=false;
+
+}
+
+}
+
+}
+
+particles.forEach(p=>{
+
+p.x+=p.vx;
+p.y+=p.vy;
+p.vy+=0.1;
+
+p.life--;
+
+});
+
+particles=particles.filter(p=>p.life>0);
+
+}
+
+function drawGun(x,y,angle){
+
+ctx.save();
+
+ctx.translate(x,y);
+ctx.rotate(angle);
+
+ctx.fillStyle="gray";
+ctx.fillRect(-20,-6,40,12);
+
+ctx.fillStyle="black";
+ctx.fillRect(20,-3,20,6);
+
+ctx.restore();
+
+}
+
+function draw(){
+
+ctx.fillStyle="black";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.strokeStyle="white";
+
+ctx.beginPath();
+ctx.moveTo(anchor.x,anchor.y);
+ctx.lineTo(gun.x,gun.y);
+ctx.stroke();
+
+drawGun(gun.x,gun.y,gun.angle);
+
+particles.forEach(p=>{
+
+ctx.fillStyle="orange";
+
+ctx.beginPath();
+ctx.arc(p.x,p.y,4,0,Math.PI*2);
+ctx.fill();
+
+});
+
+}
+
+function gameLoop(){
+
+update();
+draw();
+
+requestAnimationFrame(gameLoop);
+
+}
+
+</script>
+
+</body>
+</html>
